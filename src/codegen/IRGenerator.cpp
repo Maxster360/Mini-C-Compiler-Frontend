@@ -44,6 +44,7 @@ std::string IRGenerator::getVarType(const std::string& name) const {
 std::string IRGenerator::generate(Program* program) {
     output.str("");
     output.clear();
+    externDeclarations.clear();
 
     // Module header
     output << "; ModuleID = 'mini-c'\n";
@@ -58,10 +59,14 @@ std::string IRGenerator::generate(Program* program) {
         constants += sc.second + "\n";
     }
 
-    // Declare external printf
+    // Emit extern declarations collected during traversal
     std::string footer;
-    footer += "\n; External declarations\n";
-    footer += "declare i32 @printf(i8*, ...)\n";
+    if (!externDeclarations.empty()) {
+        footer += "\n; External declarations\n";
+        for (const auto& decl : externDeclarations) {
+            footer += decl + "\n";
+        }
+    }
 
     return constants + output.str() + footer;
 }
@@ -76,6 +81,19 @@ void IRGenerator::visit(Program& node) {
 // ─── Function Declaration ─────────────────────────────────────────────────────
 
 void IRGenerator::visit(FuncDecl& node) {
+    // Extern declaration (no body) → emit 'declare' directive
+    if (!node.body) {
+        std::string retType = toLLVMType(node.returnType);
+        std::string decl = "declare " + retType + " @" + node.name + "(";
+        for (size_t i = 0; i < node.parameters.size(); i++) {
+            if (i > 0) decl += ", ";
+            decl += toLLVMType(node.parameters[i].first);
+        }
+        decl += ")";
+        externDeclarations.push_back(decl);
+        return;
+    }
+
     // Reset per-function state
     tempCount = 0;
     namedValues.clear();
@@ -375,21 +393,7 @@ void IRGenerator::visit(CallExpr& node) {
         args.emplace_back(lastLLVMType, lastValue);
     }
 
-    // Special handling for printf (variadic)
-    if (node.callee == "printf") {
-        std::string result = newTemp();
-        std::string argList;
-        for (size_t i = 0; i < args.size(); i++) {
-            if (i > 0) argList += ", ";
-            argList += args[i].first + " " + args[i].second;
-        }
-        emit(result + " = call i32 (i8*, ...) @printf(" + argList + ")");
-        lastValue = result;
-        lastLLVMType = "i32";
-        return;
-    }
-
-    // Regular function call
+    // Build argument list string
     std::string retType = toLLVMType(node.resolvedType);
     std::string argList;
     for (size_t i = 0; i < args.size(); i++) {

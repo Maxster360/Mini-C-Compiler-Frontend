@@ -269,7 +269,12 @@ void FuncDecl::print(std::ostream& os, int indent) const {
         os << typeToString(parameters[i].first) << " " << parameters[i].second;
     }
     os << "))\n";
-    body->print(os, indent + 1);
+    if (body) {
+        body->print(os, indent + 1);
+    } else {
+        printIndent(os, indent + 1);
+        os << "<extern>\n";
+    }
 }
 
 void Program::accept(ASTVisitor& v) { v.visit(*this); }

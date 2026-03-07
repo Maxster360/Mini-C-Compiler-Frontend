@@ -227,6 +227,8 @@ void ConstantFolder::foldStatement(std::unique_ptr<Statement>& stmt) {
 
 void ConstantFolder::foldDeclaration(ASTNode* decl) {
     if (auto* func = dynamic_cast<FuncDecl*>(decl)) {
+        // Extern declarations have no body — skip
+        if (!func->body) return;
         for (auto& stmt : func->body->statements) {
             foldStatement(stmt);
         }

@@ -16,6 +16,9 @@ int DeadCodeEliminator::eliminate(Program* program) {
 }
 
 void DeadCodeEliminator::eliminateInFunction(FuncDecl* func) {
+    // Extern declarations have no body — skip
+    if (!func->body) return;
+
     // Pass 1: Collect all variable references in the function body
     std::unordered_set<std::string> refs;
     for (auto& stmt : func->body->statements) {

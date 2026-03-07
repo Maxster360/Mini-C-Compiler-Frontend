@@ -139,7 +139,14 @@ TEST(CodegenModuleHeader) {
     std::string ir = compile("int main() { return 0; }");
     ASSERT_TRUE(ir.find("ModuleID") != std::string::npos);
     ASSERT_TRUE(ir.find("target triple") != std::string::npos);
-    ASSERT_TRUE(ir.find("declare i32 @printf") != std::string::npos);
+}
+
+TEST(CodegenExternDeclaration) {
+    std::string ir = compile(
+        "extern void printf(int value);"
+        "int main() { printf(42); return 0; }");
+    ASSERT_TRUE(ir.find("declare void @printf(i32)") != std::string::npos);
+    ASSERT_TRUE(ir.find("call void @printf(i32") != std::string::npos);
 }
 
 // ── Unary Operator Tests ─────────────────────────────────────────────────────

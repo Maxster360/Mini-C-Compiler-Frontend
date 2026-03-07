@@ -32,6 +32,7 @@ enum class TokenType {
     WHILE,              // while
     FOR,                // for
     RETURN,             // return
+    EXTERN,             // extern
 
     // Arithmetic operators
     PLUS,               // +

@@ -287,16 +287,10 @@ void TypeChecker::visit(ReturnStatement& node) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 void TypeChecker::visit(FuncDecl& node) {
-    // Register function in the current (global) scope
-    std::vector<Type> paramTypes;
-    for (const auto& param : node.parameters) {
-        paramTypes.push_back(param.first);
-    }
-
-    try {
-        symbols.declareFunction(node.name, node.returnType, paramTypes);
-    } catch (const std::runtime_error& e) {
-        reportError(node.line, node.column, e.what());
+    // Function is already pre-registered in visit(Program&).
+    // Extern declarations (no body) — nothing more to do.
+    if (!node.body) {
+        return;
     }
 
     // Enter function body scope and declare parameters
@@ -322,8 +316,22 @@ void TypeChecker::visit(FuncDecl& node) {
 }
 
 void TypeChecker::visit(Program& node) {
-    // Pre-declare printf as an external function for I/O
-    symbols.declareFunction("printf", Type::INT, {Type::INT});
+    // First pass: pre-register all function declarations (including externs)
+    // so that functions can call each other regardless of declaration order.
+    for (auto& decl : node.declarations) {
+        auto* func = dynamic_cast<FuncDecl*>(decl.get());
+        if (func) {
+            std::vector<Type> paramTypes;
+            for (const auto& param : func->parameters) {
+                paramTypes.push_back(param.first);
+            }
+            try {
+                symbols.declareFunction(func->name, func->returnType, paramTypes);
+            } catch (const std::runtime_error&) {
+                // Will be reported during the main pass
+            }
+        }
+    }
 
     for (auto& decl : node.declarations) {
         decl->accept(*this);

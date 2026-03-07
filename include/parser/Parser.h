@@ -85,6 +85,7 @@ private:
 
     std::unique_ptr<ASTNode> parseDeclaration();
     Type parseType();
+    std::unique_ptr<FuncDecl> parseExternDecl();
     std::unique_ptr<FuncDecl> parseFuncDecl(Type retType, const std::string& name,
                                              int line, int col);
     std::unique_ptr<VarDecl> parseGlobalVarDecl(Type type, const std::string& name,

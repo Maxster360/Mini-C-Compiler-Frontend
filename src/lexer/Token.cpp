@@ -10,7 +10,8 @@ const std::unordered_map<std::string, TokenType> keywords = {
     {"else",   TokenType::ELSE},
     {"while",  TokenType::WHILE},
     {"for",    TokenType::FOR},
-    {"return", TokenType::RETURN}
+    {"return", TokenType::RETURN},
+    {"extern", TokenType::EXTERN}
 };
 
 Token::Token(TokenType type, const std::string& lexeme, int line, int column)
@@ -37,6 +38,7 @@ std::string Token::typeToString(TokenType type) {
         case TokenType::WHILE:            return "WHILE";
         case TokenType::FOR:              return "FOR";
         case TokenType::RETURN:           return "RETURN";
+        case TokenType::EXTERN:           return "EXTERN";
         case TokenType::PLUS:             return "PLUS";
         case TokenType::MINUS:            return "MINUS";
         case TokenType::STAR:             return "STAR";

@@ -74,6 +74,9 @@ private:
     /// Accumulated string constants (emitted at module level)
     std::vector<std::pair<std::string, std::string>> stringConstants;
 
+    /// Accumulated extern (declare) statements
+    std::vector<std::string> externDeclarations;
+
     /// Generate a fresh temporary register name
     std::string newTemp();
 

@@ -80,8 +80,14 @@ std::unique_ptr<Program> Parser::parse() {
  *   type IDENT '('  → function declaration
  *   type IDENT '='  → variable declaration with initializer
  *   type IDENT ';'  → variable declaration without initializer
+ *   'extern' type IDENT '(' params ')' ';' → extern function prototype
  */
 std::unique_ptr<ASTNode> Parser::parseDeclaration() {
+    // Handle extern function declarations
+    if (check(TokenType::EXTERN)) {
+        return parseExternDecl();
+    }
+
     if (!isTypeKeyword()) {
         error("expected type keyword at top level");
     }
@@ -103,6 +109,47 @@ std::unique_ptr<ASTNode> Parser::parseDeclaration() {
 Type Parser::parseType() {
     Token tok = advance();
     return tokenTypeToType(tok.type);
+}
+
+/**
+ * Parse an extern function declaration:
+ *   'extern' type IDENT '(' params? ')' ';'
+ *
+ * Produces a FuncDecl with a null body to distinguish it from a
+ * regular function definition. Later phases use this to emit
+ * LLVM 'declare' instead of 'define'.
+ */
+std::unique_ptr<FuncDecl> Parser::parseExternDecl() {
+    int line = peek().line;
+    int col = peek().column;
+    expect(TokenType::EXTERN, "expected 'extern'");
+
+    if (!isTypeKeyword()) {
+        error("expected return type after 'extern'");
+    }
+    Type retType = parseType();
+    std::string name = expect(TokenType::IDENTIFIER,
+                               "expected function name in extern declaration").lexeme;
+
+    expect(TokenType::LPAREN, "expected '(' after extern function name");
+
+    // Parse parameter list
+    std::vector<std::pair<Type, std::string>> params;
+    if (!check(TokenType::RPAREN)) {
+        do {
+            if (!isTypeKeyword()) error("expected parameter type");
+            Type pType = parseType();
+            std::string pName = expect(TokenType::IDENTIFIER,
+                                        "expected parameter name").lexeme;
+            params.emplace_back(pType, pName);
+        } while (match(TokenType::COMMA));
+    }
+    expect(TokenType::RPAREN, "expected ')' after extern parameters");
+    expect(TokenType::SEMICOLON, "expected ';' after extern declaration");
+
+    // Create FuncDecl with null body to mark as extern
+    return std::make_unique<FuncDecl>(retType, name, std::move(params),
+                                       nullptr, line, col);
 }
 
 std::unique_ptr<FuncDecl> Parser::parseFuncDecl(Type retType,
