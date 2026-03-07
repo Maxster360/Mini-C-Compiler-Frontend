@@ -14,6 +14,20 @@
 #include <vector>
 #include <functional>
 #include <sstream>
+#include <type_traits>
+
+// Helper to print enum values as integers in assertion messages
+template<typename T>
+inline auto printable(const T& val)
+    -> typename std::enable_if<std::is_enum<T>::value, int>::type {
+    return static_cast<int>(val);
+}
+
+template<typename T>
+inline auto printable(const T& val)
+    -> typename std::enable_if<!std::is_enum<T>::value, const T&>::type {
+    return val;
+}
 
 // Test registry (global)
 struct TestCase {
@@ -67,8 +81,8 @@ inline int& getFailCount() {
         if (_a != _b) {                                                     \
             std::cerr << "  FAIL: " << __FILE__ << ":" << __LINE__          \
                       << ": ASSERT_EQ(" #a ", " #b ") failed\n"            \
-                      << "    got:      " << _a << "\n"                     \
-                      << "    expected: " << _b << "\n";                    \
+                      << "    got:      " << printable(_a) << "\n"          \
+                      << "    expected: " << printable(_b) << "\n";         \
             getFailCount()++;                                               \
             return;                                                         \
         }                                                                   \
