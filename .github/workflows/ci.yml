@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake g++ make
+
+    - name: Configure CMake
+      run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON
+
+    - name: Build
+      run: cmake --build build --config Release -j$(nproc)
+
+    - name: Run tests
+      run: ctest --test-dir build --output-on-failure -j$(nproc)
+
+    - name: Test compiler with example programs
+      run: |
+        echo "=== Compiling factorial.mc ==="
+        ./build/mini-c examples/factorial.mc --stats
+
+        echo ""
+        echo "=== Compiling fibonacci.mc ==="
+        ./build/mini-c examples/fibonacci.mc -o build/fibonacci.ll
+
+        echo ""
+        echo "=== Compiling hello.mc ==="
+        ./build/mini-c examples/hello.mc --emit-ast
